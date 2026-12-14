@@ -17,5 +17,17 @@ class DatabaseConfig {
 
   static String get password => _env['DB_PASSWORD'] ?? '';
 
-  static String get jwtSecret => _env['JWT_SECRET'] ?? '';
+  static String get jwtSecret {
+    final secret = _env['JWT_SECRET'];
+
+    if (secret == null || secret.trim().isEmpty) {
+      throw StateError('JWT_SECRET belum dikonfigurasi');
+    }
+
+    if (secret.length < 32) {
+      throw StateError('JWT_SECRET minimal 32 karakter');
+    }
+
+    return secret;
+  }
 }
