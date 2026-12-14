@@ -1,0 +1,89 @@
+
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'api_service.dart';
+
+class AuthService {
+  static const String _tokenKey = 'auth_token';
+  static const String _userKey = 'user_data';
+
+  // REGISTER
+  static Future<Map<String, dynamic>> register({
+    required String name,
+    required String email,
+    String? phone,
+    required String password,
+    required String role,
+  }) async {
+    return await ApiService.post(
+      '/auth/register',
+      body: {
+        'name': name,
+        'email': email,
+        'phone': phone,
+        'password': password,
+        'role': role,
+      },
+    );
+  }
+
+  // LOGIN
+  static Future<Map<String, dynamic>> login({
+    required String email,
+    required String password,
+  }) async {
+    final response = await ApiService.post(
+      '/auth/login',
+      body: {
+        'email': email,
+        'password': password,
+      },
+    );
+
+    final token = response['token'];
+    final user = response['user'];
+
+    if (token == null || user == null) {
+      throw Exception('Respons login tidak valid');
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+
+    await prefs.setString(_tokenKey, token.toString());
+    await prefs.setString(_userKey, jsonEncode(user));
+
+    return response;
+  }
+
+  // AMBIL TOKEN
+  static Future<String?> getToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_tokenKey);
+  }
+
+  // AMBIL DATA USER
+  static Future<Map<String, dynamic>?> getUserData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final data = prefs.getString(_userKey);
+
+    if (data == null) return null;
+
+    return jsonDecode(data) as Map<String, dynamic>;
+  }
+
+  // CEK STATUS LOGIN
+  static Future<bool> isLoggedIn() async {
+    final token = await getToken();
+    return token != null && token.isNotEmpty;
+  }
+
+  // LOGOUT
+  static Future<void> logout() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    await prefs.remove(_tokenKey);
+    await prefs.remove(_userKey);
+  }
+}

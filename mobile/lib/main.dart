@@ -1,5 +1,6 @@
-
 import 'package:flutter/material.dart';
+
+import 'pages/splash_page.dart';
 import 'theme/app_theme.dart';
 
 void main() {
@@ -15,17 +16,7 @@ class KosMateApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'KosMate',
       theme: AppTheme.lightTheme,
-      home: const Scaffold(
-        body: Center(
-          child: Text(
-            'Selamat Datang di KosMate',
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-      ),
+      home: const SplashPage(),
     );
   }
 }
