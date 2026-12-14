@@ -12,3 +12,4 @@ key.properties
 !/gradlew
 !/gradlew.bat
 !**/gradle-wrapper.jar
+.gradle/
