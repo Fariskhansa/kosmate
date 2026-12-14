@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:kosmate_server/routes/room_route.dart';
 import 'package:kosmate_server/routes/property_route.dart';
 import 'package:kosmate_server/config/database_config.dart';
 import 'package:shelf/shelf.dart';
@@ -16,7 +17,8 @@ void main() async {
     ..mount('/api/', HealthRoute().router.call)
     ..mount('/api/auth/', AuthRoute().router.call)
     ..mount('/api/protected/', ProtectedRoute().handler)
-    ..mount('/api/properties/', PropertyRoute().handler);
+    ..mount('/api/properties/', PropertyRoute().handler)
+    ..mount('/api/rooms/', RoomRoute().handler);
 
   final handler = Pipeline()
       .addMiddleware(logRequests())
