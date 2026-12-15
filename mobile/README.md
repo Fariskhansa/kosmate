@@ -1,17 +1,37 @@
-# mobile
+# KosMate Mobile
 
-A new Flutter project.
+Aplikasi Flutter KosMate untuk pemilik kos dan penghuni.
 
-## Getting Started
+## Menjalankan aplikasi
 
-This project is a starting point for a Flutter application.
+1. Jalankan backend dari folder `server`:
 
-A few resources to get you started if this is your first Flutter project:
+   ```powershell
+   dart run bin/server.dart
+   ```
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+2. Dari folder `mobile`, jalankan aplikasi:
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+   ```powershell
+   flutter run
+   ```
+
+Alamat API untuk Android Emulator diatur ke `http://10.0.2.2:8080/api` pada
+`lib/utils/api_config.dart`. Sesuaikan alamat tersebut untuk perangkat atau
+platform lain.
+
+## Cakupan UI
+
+- Login dan registrasi untuk role pemilik maupun penghuni.
+- Dashboard pemilik dengan ringkasan properti dan kamar dari API.
+- Daftar properti, pemilihan properti aktif, dan pembuatan properti.
+- Dashboard penghuni, navigasi role-aware, profil, dan keluar akun.
+- Tagihan, undangan penghuni, dan keluhan ditampilkan sebagai status informatif
+  karena endpoint backend untuk fitur-fitur tersebut belum tersedia.
+
+## Pemeriksaan
+
+```powershell
+flutter test
+dart analyze lib test
+```

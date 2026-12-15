@@ -1,30 +1,114 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:mobile/main.dart';
+import 'package:mobile/pages/home_page.dart';
+import 'package:mobile/pages/login_page.dart';
+import 'package:mobile/pages/register_page.dart';
+import 'package:mobile/theme/app_theme.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const KosMateApp());
+  testWidgets('login form validates required fields', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(theme: AppTheme.lightTheme, home: const LoginPage()),
+    );
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    await tester.tap(find.text('Masuk'));
+    await tester.pumpAndSettle();
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    expect(find.text('Email wajib diisi'), findsOneWidget);
+    expect(find.text('Kata sandi wajib diisi'), findsOneWidget);
+  });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  testWidgets('login can open registration and select a role', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(theme: AppTheme.lightTheme, home: const LoginPage()),
+    );
+
+    await tester.tap(find.text('Daftar'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RegisterPage), findsOneWidget);
+    await tester.tap(find.text('Penghuni'));
+    await tester.pumpAndSettle();
+    expect(find.text('Buat akun KosMate'), findsOneWidget);
+  });
+
+  testWidgets('tenant dashboard links to tenant billing state', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const HomePage(
+          user: {
+            'name': 'Rani',
+            'email': 'rani@example.com',
+            'role': 'penghuni',
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Belum terhubung ke kos'), findsOneWidget);
+    await tester.tap(find.text('Tagihan').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Modul tagihan belum tersedia'), findsOneWidget);
+  });
+
+  testWidgets('owner dashboard summarizes properties and rooms from the API', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'auth_token': 'test-token'});
+    final client = MockClient((request) async {
+      if (request.url.path == '/api/properties/') {
+        return http.Response(
+          jsonEncode({
+            'data': [
+              {'id': 1, 'name': 'Kos Melati', 'address': 'Bandung'},
+            ],
+          }),
+          200,
+        );
+      }
+      if (request.url.path == '/api/rooms/property/1') {
+        return http.Response(
+          jsonEncode({
+            'data': [
+              {'room_name': 'A1', 'status': 'tersedia'},
+              {'room_name': 'A2', 'status': 'terisi'},
+            ],
+          }),
+          200,
+        );
+      }
+      return http.Response('{"message":"Not found"}', 404);
+    });
+
+    await http.runWithClient(() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const HomePage(
+            user: {
+              'name': 'Budi',
+              'email': 'budi@example.com',
+              'role': 'pemilik',
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Kos Melati'), findsOneWidget);
+      expect(find.text('Kamar tersedia'), findsOneWidget);
+      expect(find.text('Kamar terisi'), findsOneWidget);
+      expect(find.text('Kamar di Kos Melati'), findsOneWidget);
+      expect(find.text('A1'), findsOneWidget);
+    }, () => client);
   });
 }

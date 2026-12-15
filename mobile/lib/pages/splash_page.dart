@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_components.dart';
+import 'home_page.dart';
 import 'login_page.dart';
 
 class SplashPage extends StatefulWidget {
@@ -14,108 +17,53 @@ class _SplashPageState extends State<SplashPage> {
   @override
   void initState() {
     super.initState();
-    _checkSession();
+    _restoreSession();
   }
 
-  Future<void> _checkSession() async {
+  Future<void> _restoreSession() async {
+    Widget destination;
     try {
       final token = await AuthService.getToken();
-      final userData = await AuthService.getUserData();
-
-      if (!mounted) return;
-
-      if (token != null && token.isNotEmpty && userData != null) {
-        final user = userData;
-
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (_) => SessionPage(
-              name: user['name']?.toString() ?? 'Pengguna',
-              role: user['role']?.toString() ?? '-',
-            ),
-          ),
-        );
+      final user = await AuthService.getUserData();
+      if (token != null &&
+          token.isNotEmpty &&
+          user != null &&
+          const ['pemilik', 'penghuni'].contains(user['role'])) {
+        destination = HomePage(user: user);
       } else {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (_) => const LoginPage(),
-          ),
-        );
+        destination = const LoginPage();
       }
-    } catch (e) {
+    } catch (error) {
       await AuthService.logout();
-
-      if (!mounted) return;
-
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) => const LoginPage(),
-        ),
+      destination = LoginPage(
+        message:
+            'Sesi sebelumnya tidak dapat dipulihkan. Silakan masuk kembali.',
       );
     }
+
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(builder: (_) => destination),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return const Scaffold(
       body: Center(
-        child: CircularProgressIndicator(),
-      ),
-    );
-  }
-}
-
-class SessionPage extends StatelessWidget {
-  final String name;
-  final String role;
-
-  const SessionPage({
-    super.key,
-    required this.name,
-    required this.role,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('KosMate'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () async {
-              await AuthService.logout();
-
-              if (!context.mounted) return;
-
-              Navigator.pushAndRemoveUntil(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const LoginPage(),
-                ),
-                (route) => false,
-              );
-            },
-          ),
-        ],
-      ),
-      body: Center(
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.check_circle,
-              color: Colors.green,
-              size: 64,
+            BrandMark(size: 64),
+            SizedBox(height: 24),
+            SizedBox(
+              height: 22,
+              width: 22,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: AppTheme.primary,
+              ),
             ),
-            const SizedBox(height: 16),
-            const Text('Sesi Login Berhasil Dipulihkan'),
-            const SizedBox(height: 12),
-            Text('Nama: $name'),
-            Text('Role: $role'),
           ],
         ),
       ),
