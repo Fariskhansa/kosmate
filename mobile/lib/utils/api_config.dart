@@ -1,15 +1,21 @@
+import 'package:flutter/foundation.dart';
 
 class ApiConfig {
-  // Android Emulator
-  static const String baseUrl = 'http://10.0.2.2:8080/api';
+  static String get baseUrl {
+    if (kIsWeb) {
+      return 'http://localhost:8080/api';
+    }
+
+    return 'http://10.0.2.2:8080/api';
+  }
 
   // Endpoint Authentication
-  static const String register = '$baseUrl/auth/register';
-  static const String login = '$baseUrl/auth/login';
+  static String get register => '$baseUrl/auth/register';
+  static String get login => '$baseUrl/auth/login';
 
   // Endpoint Property
-  static const String properties = '$baseUrl/properties';
+  static String get properties => '$baseUrl/properties';
 
   // Endpoint Room
-  static const String rooms = '$baseUrl/rooms';
+  static String get rooms => '$baseUrl/rooms';
 }
