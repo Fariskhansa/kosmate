@@ -5,6 +5,10 @@ import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_components.dart';
 import 'login_page.dart';
+import 'property_detail_page.dart';
+import 'room_form_dialog.dart';
+import 'room_detail_page.dart';
+import '../widgets/tenant_residence_card.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key, required this.user});
@@ -128,6 +132,56 @@ class _HomePageState extends State<HomePage> {
       ),
     );
     if (created == true && mounted) await _loadOwnerData();
+  }
+
+  Future<void> _showRoomDetail(String id) async {
+    final updated = await Navigator.of(
+      context,
+    ).push<bool>(MaterialPageRoute(builder: (_) => RoomDetailPage(roomId: id)));
+
+    if (updated == true && mounted) {
+      await _loadOwnerData();
+    }
+  }
+
+  Future<void> _createRoom() async {
+    final propertyId = _selectedPropertyId;
+
+    if (propertyId == null) return;
+
+    final created = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => RoomFormDialog(
+        onSubmit: (body) async {
+          final token = await AuthService.getToken();
+
+          if (token == null || token.isEmpty) {
+            throw Exception('Sesi login berakhir');
+          }
+
+          await ApiService.post(
+            '/rooms/property/$propertyId',
+            token: token,
+            body: body,
+          );
+        },
+      ),
+    );
+
+    if (created == true && mounted) {
+      await _loadOwnerData();
+    }
+  }
+
+  Future<void> _showPropertyDetail(String id) async {
+    final updated = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => PropertyDetailPage(propertyId: id)),
+    );
+
+    if (updated == true && mounted) {
+      await _loadOwnerData();
+    }
   }
 
   Future<void> _logout() async {
@@ -270,12 +324,15 @@ class _HomePageState extends State<HomePage> {
               if (mounted) setState(() => _selectedIndex = 0);
             },
             onCreateProperty: _createProperty,
+            onShowDetail: _showPropertyDetail,
           );
         case 2:
           return _RoomListPage(
             property: _selectedProperty,
             rooms: _rooms,
             onShowProperties: () => setState(() => _selectedIndex = 1),
+            onCreateRoom: _createRoom,
+            onShowDetail: _showRoomDetail,
           );
         case 3:
           return const _ActivityPage(isOwner: true);
@@ -512,12 +569,14 @@ class _PropertyListPage extends StatelessWidget {
     required this.selectedPropertyId,
     required this.onSelectProperty,
     required this.onCreateProperty,
+    required this.onShowDetail,
   });
 
   final List<Map<String, dynamic>> properties;
   final String? selectedPropertyId;
   final ValueChanged<String> onSelectProperty;
   final VoidCallback onCreateProperty;
+  final ValueChanged<String> onShowDetail;
 
   @override
   Widget build(BuildContext context) {
@@ -591,12 +650,13 @@ class _PropertyListPage extends StatelessWidget {
                         const Icon(
                           Icons.check_circle_rounded,
                           color: AppTheme.primary,
-                        )
-                      else
-                        const Icon(
-                          Icons.chevron_right_rounded,
-                          color: AppTheme.textSecondary,
                         ),
+
+                      IconButton(
+                        tooltip: 'Detail properti',
+                        icon: const Icon(Icons.info_outline),
+                        onPressed: id.isEmpty ? null : () => onShowDetail(id),
+                      ),
                     ],
                   ),
                 ),
@@ -621,11 +681,15 @@ class _RoomListPage extends StatelessWidget {
     required this.property,
     required this.rooms,
     required this.onShowProperties,
+    required this.onCreateRoom,
+    required this.onShowDetail,
   });
 
   final Map<String, dynamic>? property;
   final List<Map<String, dynamic>> rooms;
   final VoidCallback onShowProperties;
+  final VoidCallback onCreateRoom;
+  final ValueChanged<String> onShowDetail;
 
   @override
   Widget build(BuildContext context) {
@@ -638,6 +702,14 @@ class _RoomListPage extends StatelessWidget {
               : 'Kamar di ${property?['name'] ?? 'properti aktif'}.',
         ),
         const SizedBox(height: 20),
+        if (property != null) ...[
+          FilledButton.icon(
+            onPressed: onCreateRoom,
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('Tambah Kamar'),
+          ),
+          const SizedBox(height: 20),
+        ],
         if (property == null)
           EmptyStateCard(
             icon: Icons.apartment_rounded,
@@ -653,7 +725,14 @@ class _RoomListPage extends StatelessWidget {
             message: 'Properti ini belum memiliki data kamar. Pengelolaan kamar dapat ditambahkan melalui modul kamar.',
           )
         else
-          ...rooms.map((room) => _RoomTile(room: room)),
+          ...rooms.map((room) {
+            final id = room['id']?.toString() ?? '';
+
+            return InkWell(
+              onTap: id.isEmpty ? null : () => onShowDetail(id),
+              child: _RoomTile(room: room),
+            );
+          }),
       ],
     );
   }
@@ -769,66 +848,24 @@ class _TenantDashboard extends StatelessWidget {
           style: TextStyle(color: AppTheme.textSecondary),
         ),
         const SizedBox(height: 20),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [AppTheme.primary, AppTheme.primaryDark],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(Icons.home_rounded, color: Colors.white, size: 26),
-              SizedBox(height: 17),
-              Text(
-                'Tempat tinggalmu',
-                style: TextStyle(color: Colors.white70, fontSize: 13),
-              ),
-              SizedBox(height: 4),
-              Text(
-                'Belum terhubung ke kos',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 19,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              SizedBox(height: 8),
-              Text(
-                'Informasi kos akan muncul setelah akunmu terhubung dengan undangan penghuni.',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 12,
-                  height: 1.5,
-                ),
-              ),
-            ],
-          ),
-        ),
+
+        const TenantResidenceCard(),
+
         const SizedBox(height: 22),
         const SectionHeading(title: 'Akses cepat'),
+
         _QuickActionTile(
           icon: Icons.receipt_long_outlined,
           title: 'Tagihan',
           subtitle: 'Lihat tagihan dan status pembayaran',
           onTap: onShowBills,
         ),
+
         _QuickActionTile(
           icon: Icons.chat_bubble_outline_rounded,
           title: 'Keluhan',
           subtitle: 'Pantau laporan dan tindak lanjut',
           onTap: onShowComplaints,
-        ),
-        const SizedBox(height: 12),
-        const FeatureUnavailableCard(
-          icon: Icons.link_rounded,
-          title: 'Undangan kos belum tersedia',
-          description: 'Akunmu sudah siap. Fitur kode atau tautan undangan perlu diaktifkan oleh backend sebelum kamu dapat terhubung ke properti.',
         ),
       ],
     );

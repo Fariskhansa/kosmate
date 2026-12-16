@@ -9,6 +9,7 @@ import 'package:kosmate_server/routes/room_route.dart';
 import 'package:shelf/shelf.dart';
 import 'package:shelf/shelf_io.dart' as shelf_io;
 import 'package:shelf_router/shelf_router.dart';
+import 'package:kosmate_server/routes/tenant_route.dart';
 
 Middleware corsMiddleware() {
   return (Handler innerHandler) {
@@ -53,7 +54,8 @@ void main() async {
     ..mount('/api/auth/', AuthRoute().router.call)
     ..mount('/api/protected/', ProtectedRoute().handler)
     ..mount('/api/properties/', PropertyRoute().handler)
-    ..mount('/api/rooms/', RoomRoute().handler);
+    ..mount('/api/rooms/', RoomRoute().handler)
+    ..mount('/api/tenants/', TenantRoute().handler);
 
   final handler = Pipeline()
       .addMiddleware(corsMiddleware())
