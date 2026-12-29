@@ -39,25 +39,32 @@ void main() {
   });
 
   testWidgets('tenant dashboard links to tenant billing state', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.lightTheme,
-        home: const HomePage(
-          user: {
-            'name': 'Rani',
-            'email': 'rani@example.com',
-            'role': 'penghuni',
-          },
-        ),
-      ),
+    SharedPreferences.setMockInitialValues({'auth_token': 'test-token'});
+    final client = MockClient(
+      (request) async => http.Response('{"message":"ok","data":null}', 200),
     );
-    await tester.pumpAndSettle();
 
-    expect(find.text('Belum terhubung ke kos'), findsOneWidget);
-    await tester.tap(find.text('Tagihan').last);
-    await tester.pumpAndSettle();
+    await http.runWithClient(() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const HomePage(
+            user: {
+              'name': 'Rani',
+              'email': 'rani@example.com',
+              'role': 'penghuni',
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('Modul tagihan belum tersedia'), findsOneWidget);
+      expect(find.text('Belum terhubung ke kos'), findsOneWidget);
+      await tester.tap(find.text('Tagihan').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Modul tagihan belum tersedia'), findsOneWidget);
+    }, () => client);
   });
 
   testWidgets('owner dashboard summarizes properties and rooms from the API', (

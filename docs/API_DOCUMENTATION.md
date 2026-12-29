@@ -379,6 +379,103 @@ Menghapus kamar berdasarkan ID.
 - Jika kamar tidak ditemukan atau bukan milik pengguna yang login, server mengembalikan `404 Not Found`.
 - Endpoint Room hanya dapat diakses oleh pengguna dengan role `pemilik`.
 
+## 4. Complaint API
+
+Complaint API digunakan penghuni untuk mengirim pengaduan dan pemilik untuk menindaklanjutinya. Semua endpoint membutuhkan JWT Authentication.
+
+Sebelum digunakan, jalankan `server/sql/002_complaints.sql` pada database `kosmate_db`.
+
+| Method | Endpoint | Role | Fungsi |
+|---|---|---|---|
+| `POST` | `/complaints/` | `penghuni` | Mengirim pengaduan |
+| `GET` | `/complaints/` | `pemilik`, `penghuni` | Melihat riwayat pengaduan |
+| `GET` | `/complaints/{id}` | `pemilik`, `penghuni` | Melihat detail pengaduan |
+| `PUT` | `/complaints/{id}/status` | `pemilik` | Memperbarui status dan tanggapan |
+
+### 4.1 Create Complaint
+
+**Request Body:**
+
+```json
+{
+  "title": "AC rusak",
+  "description": "AC tidak dingin sejak kemarin"
+}
+```
+
+**Ketentuan:**
+- `title`: wajib diisi, maksimal 150 karakter.
+- `description`: wajib diisi, maksimal 2000 karakter.
+- Kamar diambil dari data penghuni aktif, bukan dari request body.
+
+**Response:** HTTP Status `201 Created`
+
+```json
+{
+  "message": "Pengaduan berhasil dikirim",
+  "data": { "id": 1, "status": "menunggu" }
+}
+```
+
+### 4.2 Get Complaints
+
+Gunakan query opsional `status` untuk memfilter, contoh: `/complaints/?status=menunggu`.
+
+**Response:**
+
+```json
+{
+  "message": "Data pengaduan berhasil diambil",
+  "data": [
+    {
+      "id": "1",
+      "user_id": "2",
+      "room_id": "1",
+      "title": "AC rusak",
+      "description": "AC tidak dingin sejak kemarin",
+      "status": "menunggu",
+      "response": null,
+      "created_at": "2026-12-30 09:05:00",
+      "updated_at": "2026-12-30 09:05:00",
+      "tenant_name": "Rani",
+      "tenant_phone": "081234567890",
+      "room_name": "Kamar A1",
+      "property_id": "1",
+      "property_name": "Kos Melati"
+    }
+  ]
+}
+```
+
+Endpoint detail mengembalikan satu objek dengan field yang sama.
+
+### 4.3 Update Complaint Status
+
+**Request Body:**
+
+```json
+{
+  "status": "diproses",
+  "response": "Teknisi datang besok pagi"
+}
+```
+
+`response` opsional, tetapi wajib diisi jika status `ditolak`. Jika kosong, tanggapan sebelumnya dipertahankan.
+
+| Status saat ini | Dapat diubah menjadi |
+|---|---|
+| `menunggu` | `diproses`, `selesai`, `ditolak` |
+| `diproses` | `selesai`, `ditolak` |
+| `selesai`, `ditolak` | Tidak dapat diubah |
+
+Perubahan status yang tidak diperbolehkan menghasilkan `409 Conflict`.
+
+### 4.4 Complaint Access Rules
+
+- Penghuni hanya dapat melihat pengaduannya sendiri.
+- Pemilik hanya dapat melihat dan mengubah pengaduan dari properti miliknya.
+- Pengaduan yang tidak ditemukan atau bukan haknya menghasilkan `404 Not Found`.
+
 ## Server Configuration
 
 - **Application:** KosMate API
@@ -396,6 +493,7 @@ Menghapus kamar berdasarkan ID.
 | Protected | `/api/protected/` |
 | Property | `/api/properties/` |
 | Room | `/api/rooms/` |
+| Complaint | `/api/complaints/` |
 
 ### Running the Backend
 

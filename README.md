@@ -253,6 +253,10 @@ Token JWT digunakan untuk mengakses endpoint yang membutuhkan autentikasi.
 | Room | GET | `/api/rooms/:id` |
 | Room | PUT | `/api/rooms/:id` |
 | Room | DELETE | `/api/rooms/:id` |
+| Complaint | POST | `/api/complaints/` |
+| Complaint | GET | `/api/complaints/` |
+| Complaint | GET | `/api/complaints/:id` |
+| Complaint | PUT | `/api/complaints/:id/status` |
 
 Untuk detail request, response, dan contoh penggunaan API, lihat:
 

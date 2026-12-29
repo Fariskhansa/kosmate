@@ -4,6 +4,7 @@ import '../services/api_service.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_components.dart';
+import 'complaints_page.dart';
 import 'login_page.dart';
 import 'property_detail_page.dart';
 import 'room_form_dialog.dart';
@@ -335,7 +336,7 @@ class _HomePageState extends State<HomePage> {
             onShowDetail: _showRoomDetail,
           );
         case 3:
-          return const _ActivityPage(isOwner: true);
+          return const ComplaintsPage(isOwner: true);
         default:
           return _ProfilePage(user: widget.user, onLogout: _logout);
       }
@@ -351,7 +352,7 @@ class _HomePageState extends State<HomePage> {
       case 1:
         return const _ActivityPage(isOwner: false, showBills: true);
       case 2:
-        return const _ActivityPage(isOwner: false, showComplaints: true);
+        return const ComplaintsPage(isOwner: false);
       default:
         return _ProfilePage(user: widget.user, onLogout: _logout);
     }
@@ -876,24 +877,18 @@ class _ActivityPage extends StatelessWidget {
   const _ActivityPage({
     required this.isOwner,
     this.showBills = false,
-    this.showComplaints = false,
   });
 
   final bool isOwner;
   final bool showBills;
-  final bool showComplaints;
 
   @override
   Widget build(BuildContext context) {
     final title = showBills
         ? 'Tagihan'
-        : showComplaints
-        ? 'Keluhan'
         : 'Aktivitas';
     final description = showBills
         ? 'Tagihan dan konfirmasi pembayaran akan tampil di sini setelah modul tagihan tersedia.'
-        : showComplaints
-        ? 'Keluhan dan pembaruan status akan tampil di sini setelah modul keluhan tersedia.'
         : 'Pantau tagihan, pembayaran, dan keluhan dari satu tempat.';
     return _PageScroll(
       children: [
@@ -910,8 +905,6 @@ class _ActivityPage extends StatelessWidget {
               : Icons.chat_bubble_outline_rounded,
           title: showBills
               ? 'Modul tagihan belum tersedia'
-              : showComplaints
-              ? 'Modul keluhan belum tersedia'
               : 'Aktivitas akan tersedia di sini',
           description: description,
         ),
