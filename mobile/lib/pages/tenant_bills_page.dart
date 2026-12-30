@@ -361,6 +361,10 @@ class _TenantBillsPageState extends State<TenantBillsPage> {
                   if (canPay)
                     FilledButton.tonal(
                       onPressed: _busy ? null : () => _submitPayment(bill),
+                      // Tema memakai lebar penuh, yang tidak bisa dipakai di Row.
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(72, 44),
+                      ),
                       child: const Text('Bayar'),
                     ),
                 ],
