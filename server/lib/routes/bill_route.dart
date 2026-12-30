@@ -14,6 +14,11 @@ class BillRoute {
 
     router.post('/', ownerOnly(controller.createBill));
     router.get('/', ownerOrTenant(controller.getBills));
+    router.put('/<id>', (Request request, String id) {
+      return ownerOnly((Request req) => controller.updateBill(req, id))(
+        request,
+      );
+    });
     router.get('/<id>', (Request request, String id) {
       return ownerOrTenant((Request req) => controller.getBillDetail(req, id))(
         request,

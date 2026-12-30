@@ -28,7 +28,7 @@ class PaymentRepository {
       try {
         final billResult = await connection.execute(
           '''
-          SELECT b.id, b.owner_id, b.tenant_id, b.status
+          SELECT b.id, b.owner_id, b.tenant_id, b.amount, b.status
           FROM bills b
           INNER JOIN tenants t ON t.id = b.tenant_id
           WHERE b.id = :bill_id
@@ -49,6 +49,12 @@ class PaymentRepository {
           throw const PaymentException(
             'Tagihan tidak dapat menerima konfirmasi pembayaran',
             409,
+          );
+        }
+        if (amountPaid != num.parse(bill['amount'].toString())) {
+          throw const PaymentException(
+            'Nominal pembayaran harus sama dengan nominal tagihan',
+            400,
           );
         }
 
@@ -198,6 +204,8 @@ class PaymentRepository {
   Future<List<Map<String, dynamic>>> getPaymentHistory({
     int? ownerId,
     int? tenantUserId,
+    String? billingPeriod,
+    String? verificationStatus,
   }) async {
     final accessCondition = ownerId != null
         ? 'p.owner_id = :owner_id'
@@ -209,6 +217,12 @@ class PaymentRepository {
       parameters['user_id'] = tenantUserId;
     } else {
       throw ArgumentError('Owner atau tenant harus ditentukan');
+    }
+    if (billingPeriod != null) {
+      parameters['billing_period'] = billingPeriod;
+    }
+    if (verificationStatus != null) {
+      parameters['verification_status'] = verificationStatus;
     }
 
     final connection = await DatabaseConnection.connect();
@@ -238,6 +252,8 @@ class PaymentRepository {
         INNER JOIN tenants t ON t.id = p.tenant_id
         WHERE $accessCondition
           ${ownerId != null ? 'AND b.owner_id = p.owner_id' : ''}
+          ${billingPeriod != null ? 'AND b.billing_period = :billing_period' : ''}
+          ${verificationStatus != null ? 'AND p.verification_status = :verification_status' : ''}
         ORDER BY p.created_at DESC, p.id DESC
         ''', parameters);
 

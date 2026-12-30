@@ -51,7 +51,9 @@ class PaymentController {
       final billId = _parseId(body['bill_id']);
       final amountPaid = num.tryParse(body['amount_paid']?.toString() ?? '');
       final paymentMethod = body['payment_method']?.toString().trim() ?? '';
-      final proofUrl = body['proof_url']?.toString().trim();
+      final proofUrl = (body['proof_image'] ?? body['proof_url'])
+          ?.toString()
+          .trim();
       final tenantNote = body['tenant_note']?.toString().trim();
       final paymentDate = body['payment_date']?.toString() ?? _today();
       const allowedMethods = ['transfer_bank', 'ewallet', 'cash'];
@@ -113,12 +115,32 @@ class PaymentController {
   Future<Response> getPaymentHistory(Request request) {
     return _handle(() async {
       final role = request.context['role'];
+      final billingPeriod = request.url.queryParameters['billing_period'];
+      final verificationStatus =
+          request.url.queryParameters['verification_status'];
+      const allowedVerificationStatuses = ['pending', 'approved', 'rejected'];
+
+      if (billingPeriod != null &&
+          !RegExp(r'^\d{4}-(0[1-9]|1[0-2])$').hasMatch(billingPeriod)) {
+        return _json(400, {'message': 'Filter billing_period tidak valid'});
+      }
+      if (verificationStatus != null &&
+          !allowedVerificationStatuses.contains(verificationStatus)) {
+        return _json(400, {
+          'message': 'Filter verification_status tidak valid',
+        });
+      }
+
       final payments = role == 'pemilik'
           ? await _paymentRepository.getPaymentHistory(
               ownerId: _parseId(request.context['userId']),
+              billingPeriod: billingPeriod,
+              verificationStatus: verificationStatus,
             )
           : await _paymentRepository.getPaymentHistory(
               tenantUserId: _parseId(request.context['userId']),
+              billingPeriod: billingPeriod,
+              verificationStatus: verificationStatus,
             );
 
       return _json(200, {
