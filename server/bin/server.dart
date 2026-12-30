@@ -2,8 +2,10 @@ import 'dart:io';
 
 import 'package:kosmate_server/config/database_config.dart';
 import 'package:kosmate_server/routes/auth_route.dart';
+import 'package:kosmate_server/routes/bill_route.dart';
 import 'package:kosmate_server/routes/complaint_route.dart';
 import 'package:kosmate_server/routes/health_route.dart';
+import 'package:kosmate_server/routes/payment_route.dart';
 import 'package:kosmate_server/routes/property_route.dart';
 import 'package:kosmate_server/routes/protected_route.dart';
 import 'package:kosmate_server/routes/room_route.dart';
@@ -57,7 +59,9 @@ void main() async {
     ..mount('/api/properties/', PropertyRoute().handler)
     ..mount('/api/rooms/', RoomRoute().handler)
     ..mount('/api/tenants/', TenantRoute().handler)
-    ..mount('/api/complaints/', ComplaintRoute().handler);
+    ..mount('/api/complaints/', ComplaintRoute().handler)
+    ..mount('/api/bills/', BillRoute().handler)
+    ..mount('/api/payments/', PaymentRoute().handler);
 
   final handler = Pipeline()
       .addMiddleware(corsMiddleware())

@@ -40,9 +40,18 @@ void main() {
 
   testWidgets('tenant dashboard links to tenant billing state', (tester) async {
     SharedPreferences.setMockInitialValues({'auth_token': 'test-token'});
-    final client = MockClient(
-      (request) async => http.Response('{"message":"ok","data":null}', 200),
-    );
+    final client = MockClient((request) async {
+      if (request.url.path == '/api/tenants/me') {
+        return http.Response(jsonEncode({'data': null}), 200);
+      }
+      if (request.url.path == '/api/bills/') {
+        return http.Response(jsonEncode({'data': []}), 200);
+      }
+      if (request.url.path == '/api/payments/history') {
+        return http.Response(jsonEncode({'data': []}), 200);
+      }
+      return http.Response('{"message":"Not found"}', 404);
+    });
 
     await http.runWithClient(() async {
       await tester.pumpWidget(
@@ -60,10 +69,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Belum terhubung ke kos'), findsOneWidget);
-      await tester.tap(find.text('Tagihan').last);
+      await tester.tap(find.text('Tagihan').first);
       await tester.pumpAndSettle();
 
-      expect(find.text('Modul tagihan belum tersedia'), findsOneWidget);
+      expect(find.text('Tagihan & Pembayaran'), findsOneWidget);
+      expect(find.text('Tagihan Saya'), findsOneWidget);
     }, () => client);
   });
 
