@@ -2,6 +2,8 @@ import 'package:kosmate_server/database/database_connection.dart';
 
 enum BillDeleteResult { deleted, notFound, notUnpaid }
 
+enum BillUpdateResult { updated, notFound, notUnpaid, invalidRelationship }
+
 class BillException implements Exception {
   final String message;
   final int statusCode;
@@ -78,10 +80,113 @@ class BillRepository {
     }
   }
 
+  Future<BillUpdateResult> updateUnpaidBill({
+    required int billId,
+    required int ownerId,
+    required int propertyId,
+    required int roomId,
+    required int tenantId,
+    required String title,
+    required String billingPeriod,
+    required num amount,
+    required String dueDate,
+    String? notes,
+  }) async {
+    final connection = await DatabaseConnection.connect();
+
+    try {
+      final result = await connection.execute(
+        '''
+        UPDATE bills b
+        INNER JOIN properties p ON p.id = :property_id
+        INNER JOIN rooms r ON r.id = :room_id AND r.property_id = p.id
+        INNER JOIN tenants t
+          ON t.id = :tenant_id
+          AND t.room_id = r.id
+          AND t.status = 'aktif'
+        SET
+          b.property_id = p.id,
+          b.room_id = r.id,
+          b.tenant_id = t.id,
+          b.title = :title,
+          b.billing_period = :billing_period,
+          b.amount = :amount,
+          b.due_date = :due_date,
+          b.notes = :notes
+        WHERE b.id = :bill_id
+          AND b.owner_id = :owner_id
+          AND p.owner_id = :owner_id
+          AND b.status = 'unpaid'
+        ''',
+        {
+          'property_id': propertyId,
+          'room_id': roomId,
+          'tenant_id': tenantId,
+          'title': title,
+          'billing_period': billingPeriod,
+          'amount': amount,
+          'due_date': dueDate,
+          'notes': notes,
+          'bill_id': billId,
+          'owner_id': ownerId,
+        },
+      );
+
+      if (result.affectedRows > BigInt.zero) {
+        return BillUpdateResult.updated;
+      }
+
+      final existing = await connection.execute(
+        '''
+        SELECT status
+        FROM bills
+        WHERE id = :bill_id
+          AND owner_id = :owner_id
+        LIMIT 1
+        ''',
+        {'bill_id': billId, 'owner_id': ownerId},
+      );
+      if (existing.rows.isEmpty) {
+        return BillUpdateResult.notFound;
+      }
+      if (existing.rows.first.assoc()['status'] != 'unpaid') {
+        return BillUpdateResult.notUnpaid;
+      }
+
+      final relationship = await connection.execute(
+        '''
+        SELECT p.id
+        FROM properties p
+        INNER JOIN rooms r ON r.property_id = p.id
+        INNER JOIN tenants t ON t.room_id = r.id
+        WHERE p.id = :property_id
+          AND p.owner_id = :owner_id
+          AND r.id = :room_id
+          AND t.id = :tenant_id
+          AND t.status = 'aktif'
+        LIMIT 1
+        ''',
+        {
+          'property_id': propertyId,
+          'owner_id': ownerId,
+          'room_id': roomId,
+          'tenant_id': tenantId,
+        },
+      );
+      if (relationship.rows.isNotEmpty) {
+        return BillUpdateResult.updated;
+      }
+      return BillUpdateResult.invalidRelationship;
+    } finally {
+      await connection.close();
+    }
+  }
+
   Future<List<Map<String, dynamic>>> getBills({
     int? ownerId,
     int? tenantUserId,
     String? status,
+    String? billingPeriod,
   }) async {
     final conditions = <String>[];
     final parameters = <String, dynamic>{};
@@ -100,6 +205,10 @@ class BillRepository {
     if (status != null) {
       conditions.add('b.status = :status');
       parameters['status'] = status;
+    }
+    if (billingPeriod != null) {
+      conditions.add('b.billing_period = :billing_period');
+      parameters['billing_period'] = billingPeriod;
     }
 
     final connection = await DatabaseConnection.connect();

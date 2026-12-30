@@ -413,10 +413,10 @@ Pemilik harus memiliki properti yang dikirim, kamar harus berada pada properti t
 ### 4.2 List Bills
 
 - **Method:** `GET`
-- **Endpoint:** `/bills/?status=unpaid`
+- **Endpoint:** `/bills/?status=unpaid&billing_period=2026-01`
 - **Role:** `pemilik` atau `penghuni`
 
-Filter `status` opsional: `unpaid`, `pending_verification`, `paid`, `rejected`, atau `overdue`. Pemilik hanya melihat tagihan properti miliknya; penghuni hanya melihat tagihannya sendiri.
+Filter `status` dan `billing_period` opsional. `billing_period` memakai format `YYYY-MM`. Status yang didukung: `unpaid`, `pending_verification`, `paid`, `rejected`, atau `overdue`. Pemilik hanya melihat tagihan miliknya; penghuni hanya melihat tagihannya sendiri.
 
 **Response:**
 
@@ -448,13 +448,23 @@ Filter `status` opsional: `unpaid`, `pending_verification`, `paid`, `rejected`, 
 
 Response menggunakan `message` dan `data`, berisi detail tagihan serta properti `last_payment` (objek pembayaran terbaru atau `null`).
 
-### 4.4 Delete Bill
+### 4.4 Update Bill
+
+- **Method:** `PUT`
+- **Endpoint:** `/bills/{id}`
+- **Role:** `pemilik`
+
+Body menggunakan field yang sama dengan Create Bill (`property_id`, `room_id`, `tenant_id`, `title`, `billing_period`, `amount`, `due_date`, dan `notes`). Relasi properti/kamar/penghuni harus valid, berada pada properti pemilik, dan penghuninya aktif. Tagihan hanya dapat diubah saat berstatus `unpaid`; perubahan ditolak dengan `409 Conflict` untuk status lain.
+
+### 4.5 Delete Bill
 
 - **Method:** `DELETE`
 - **Endpoint:** `/bills/{id}`
 - **Role:** `pemilik`
 
 Tagihan hanya dapat dihapus bila masih berstatus `unpaid`. Jika tagihan telah berubah status, server merespons `409 Conflict`.
+
+Status `overdue` tersedia pada tabel dan filter tagihan, tetapi backend saat ini tidak menjalankan penjadwalan/perubahan otomatis berdasarkan `due_date`. Status tersebut harus sudah ditetapkan pada data tagihan oleh proses di luar endpoint yang tersedia. Tagihan `overdue` tetap dapat menerima pengajuan pembayaran.
 
 ## 5. Payment API
 
@@ -469,13 +479,13 @@ Tagihan hanya dapat dihapus bila masih berstatus `unpaid`. Jika tagihan telah be
   "bill_id": 1,
   "amount_paid": 750000,
   "payment_method": "transfer_bank",
-  "proof_url": "https://example.test/proof/transfer-1",
+  "proof_image": "https://example.test/proof/transfer-1",
   "payment_date": "2026-01-08",
   "tenant_note": "Pembayaran bulan Januari"
 }
 ```
 
-`amount_paid` dan `payment_method` wajib. Metode yang diterima: `transfer_bank`, `ewallet`, atau `cash`. `proof_url` dan `tenant_note` opsional; `payment_date` opsional dan secara default menggunakan tanggal UTC saat permintaan diterima. Tagihan harus milik penghuni yang login dan belum lunas/menunggu verifikasi. Status tagihan menjadi `pending_verification`.
+`amount_paid` dan `payment_method` wajib. Untuk saat ini nominal pengajuan harus sama dengan nominal tagihan (pembayaran parsial belum didukung). Metode yang diterima: `transfer_bank`, `ewallet`, atau `cash`. `proof_image` dan `tenant_note` opsional; nama lama `proof_url` juga masih diterima. Bukti disimpan pada kolom `proof_url`. `payment_date` opsional dan secara default menggunakan tanggal UTC saat permintaan diterima. Tagihan harus milik penghuni yang login dan berstatus `unpaid`, `rejected`, atau `overdue` (bukan sudah lunas/menunggu verifikasi). Status tagihan menjadi `pending_verification`.
 
 **Response (`201 Created`):**
 
@@ -506,10 +516,10 @@ Persetujuan mengubah status pembayaran menjadi `approved` dan tagihan menjadi `p
 ### 5.3 Payment History
 
 - **Method:** `GET`
-- **Endpoint:** `/payments/history`
+- **Endpoint:** `/payments/history?billing_period=2026-01&verification_status=pending`
 - **Role:** `pemilik` atau `penghuni`
 
-Mengembalikan `{"message": "...", "data": [...]}`. Pemilik hanya menerima riwayat pada tagihan miliknya; penghuni hanya menerima riwayat pembayarannya sendiri.
+Filter `billing_period` dan `verification_status` opsional. Status verifikasi yang didukung: `pending`, `approved`, atau `rejected`. Pemilik dapat menggunakan `verification_status=pending` untuk melihat pembayaran yang menunggu konfirmasi; setiap item riwayat berisi rincian pembayaran termasuk nominal, tanggal, metode, bukti (`proof_url`), catatan, dan periode tagihan. Pemilik hanya menerima riwayat pembayaran pada tagihan miliknya; penghuni hanya menerima riwayat pembayarannya sendiri.
 
 ## Server Configuration
 

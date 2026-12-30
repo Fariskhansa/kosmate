@@ -5,9 +5,11 @@ import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_components.dart';
 import 'login_page.dart';
+import 'owner_bills_page.dart';
 import 'property_detail_page.dart';
 import 'room_form_dialog.dart';
 import 'room_detail_page.dart';
+import 'tenant_bills_page.dart';
 import '../widgets/tenant_residence_card.dart';
 
 class HomePage extends StatefulWidget {
@@ -193,6 +195,12 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  void _showOwnerBills() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => const OwnerBillsPage()),
+    );
+  }
+
   List<Map<String, dynamic>> _readRecords(
     Map<String, dynamic> response,
     String key,
@@ -314,6 +322,7 @@ class _HomePageState extends State<HomePage> {
             onSelectProperty: _selectProperty,
             onCreateProperty: _createProperty,
             onShowRooms: () => setState(() => _selectedIndex = 2),
+            onShowBills: _showOwnerBills,
           );
         case 1:
           return _PropertyListPage(
@@ -349,7 +358,7 @@ class _HomePageState extends State<HomePage> {
           onShowComplaints: () => setState(() => _selectedIndex = 2),
         );
       case 1:
-        return const _ActivityPage(isOwner: false, showBills: true);
+        return const TenantBillsPage();
       case 2:
         return const _ActivityPage(isOwner: false, showComplaints: true);
       default:
@@ -367,6 +376,7 @@ class _OwnerDashboard extends StatelessWidget {
     required this.onSelectProperty,
     required this.onCreateProperty,
     required this.onShowRooms,
+    required this.onShowBills,
   });
 
   final String name;
@@ -376,6 +386,7 @@ class _OwnerDashboard extends StatelessWidget {
   final ValueChanged<String?> onSelectProperty;
   final VoidCallback onCreateProperty;
   final VoidCallback onShowRooms;
+  final VoidCallback onShowBills;
 
   @override
   Widget build(BuildContext context) {
@@ -467,6 +478,14 @@ class _OwnerDashboard extends StatelessWidget {
           else
             ...rooms.take(3).map((room) => _RoomTile(room: room)),
         ],
+        const SizedBox(height: 22),
+        const SectionHeading(title: 'Akses cepat'),
+        _QuickActionTile(
+          icon: Icons.receipt_long_outlined,
+          title: 'Tagihan & Pembayaran',
+          subtitle: 'Kelola tagihan dan konfirmasi pembayaran penghuni',
+          onTap: onShowBills,
+        ),
       ],
     );
   }
@@ -873,26 +892,15 @@ class _TenantDashboard extends StatelessWidget {
 }
 
 class _ActivityPage extends StatelessWidget {
-  const _ActivityPage({
-    required this.isOwner,
-    this.showBills = false,
-    this.showComplaints = false,
-  });
+  const _ActivityPage({required this.isOwner, this.showComplaints = false});
 
   final bool isOwner;
-  final bool showBills;
   final bool showComplaints;
 
   @override
   Widget build(BuildContext context) {
-    final title = showBills
-        ? 'Tagihan'
-        : showComplaints
-        ? 'Keluhan'
-        : 'Aktivitas';
-    final description = showBills
-        ? 'Tagihan dan konfirmasi pembayaran akan tampil di sini setelah modul tagihan tersedia.'
-        : showComplaints
+    final title = showComplaints ? 'Keluhan' : 'Aktivitas';
+    final description = showComplaints
         ? 'Keluhan dan pembaruan status akan tampil di sini setelah modul keluhan tersedia.'
         : 'Pantau tagihan, pembayaran, dan keluhan dari satu tempat.';
     return _PageScroll(
@@ -905,12 +913,8 @@ class _ActivityPage extends StatelessWidget {
         ),
         const SizedBox(height: 20),
         FeatureUnavailableCard(
-          icon: showBills
-              ? Icons.receipt_long_outlined
-              : Icons.chat_bubble_outline_rounded,
-          title: showBills
-              ? 'Modul tagihan belum tersedia'
-              : showComplaints
+          icon: Icons.chat_bubble_outline_rounded,
+          title: showComplaints
               ? 'Modul keluhan belum tersedia'
               : 'Aktivitas akan tersedia di sini',
           description: description,
