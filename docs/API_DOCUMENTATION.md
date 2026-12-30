@@ -379,6 +379,138 @@ Menghapus kamar berdasarkan ID.
 - Jika kamar tidak ditemukan atau bukan milik pengguna yang login, server mengembalikan `404 Not Found`.
 - Endpoint Room hanya dapat diakses oleh pengguna dengan role `pemilik`.
 
+## 4. Bill API
+
+Bill API digunakan pemilik untuk membuat dan mengelola tagihan, serta penghuni untuk melihat tagihan miliknya. Semua endpoint membutuhkan JWT.
+
+### 4.1 Create Bill
+
+- **Method:** `POST`
+- **Endpoint:** `/bills/`
+- **Role:** `pemilik`
+
+```json
+{
+  "property_id": 1,
+  "room_id": 2,
+  "tenant_id": 3,
+  "title": "Sewa Kamar Januari 2026",
+  "billing_period": "2026-01",
+  "amount": 750000,
+  "due_date": "2026-01-10",
+  "notes": "Termasuk biaya listrik"
+}
+```
+
+Pemilik harus memiliki properti yang dikirim, kamar harus berada pada properti tersebut, dan penghuni harus aktif pada kamar itu. `owner_id` selalu diambil dari JWT. `billing_period` berformat `YYYY-MM`; `notes` opsional.
+
+**Response (`201 Created`):**
+
+```json
+{"message": "Tagihan berhasil dibuat"}
+```
+
+### 4.2 List Bills
+
+- **Method:** `GET`
+- **Endpoint:** `/bills/?status=unpaid`
+- **Role:** `pemilik` atau `penghuni`
+
+Filter `status` opsional: `unpaid`, `pending_verification`, `paid`, `rejected`, atau `overdue`. Pemilik hanya melihat tagihan properti miliknya; penghuni hanya melihat tagihannya sendiri.
+
+**Response:**
+
+```json
+{
+  "message": "Data tagihan berhasil diambil",
+  "data": [
+    {
+      "id": 1,
+      "owner_id": 1,
+      "property_id": 1,
+      "room_id": 2,
+      "tenant_id": 3,
+      "title": "Sewa Kamar Januari 2026",
+      "billing_period": "2026-01",
+      "amount": "750000.00",
+      "due_date": "2026-01-10",
+      "status": "unpaid"
+    }
+  ]
+}
+```
+
+### 4.3 Bill Detail
+
+- **Method:** `GET`
+- **Endpoint:** `/bills/{id}`
+- **Role:** pemilik tagihan atau penghuni terkait.
+
+Response menggunakan `message` dan `data`, berisi detail tagihan serta properti `last_payment` (objek pembayaran terbaru atau `null`).
+
+### 4.4 Delete Bill
+
+- **Method:** `DELETE`
+- **Endpoint:** `/bills/{id}`
+- **Role:** `pemilik`
+
+Tagihan hanya dapat dihapus bila masih berstatus `unpaid`. Jika tagihan telah berubah status, server merespons `409 Conflict`.
+
+## 5. Payment API
+
+### 5.1 Confirm Payment
+
+- **Method:** `POST`
+- **Endpoint:** `/payments/confirm`
+- **Role:** `penghuni`
+
+```json
+{
+  "bill_id": 1,
+  "amount_paid": 750000,
+  "payment_method": "transfer_bank",
+  "proof_url": "https://example.test/proof/transfer-1",
+  "payment_date": "2026-01-08",
+  "tenant_note": "Pembayaran bulan Januari"
+}
+```
+
+`amount_paid` dan `payment_method` wajib. Metode yang diterima: `transfer_bank`, `ewallet`, atau `cash`. `proof_url` dan `tenant_note` opsional; `payment_date` opsional dan secara default menggunakan tanggal UTC saat permintaan diterima. Tagihan harus milik penghuni yang login dan belum lunas/menunggu verifikasi. Status tagihan menjadi `pending_verification`.
+
+**Response (`201 Created`):**
+
+```json
+{"message": "Konfirmasi pembayaran berhasil diajukan"}
+```
+
+### 5.2 Verify Payment
+
+- **Method:** `PATCH`
+- **Endpoint:** `/payments/{id}/verify`
+- **Role:** `pemilik` tagihan.
+
+Setujui pembayaran:
+
+```json
+{"action": "approve"}
+```
+
+Tolak pembayaran (alasan wajib):
+
+```json
+{"action": "reject", "rejection_reason": "Bukti transfer tidak terbaca"}
+```
+
+Persetujuan mengubah status pembayaran menjadi `approved` dan tagihan menjadi `paid`. Penolakan mengubah status pembayaran menjadi `rejected` dan tagihan menjadi `rejected`. Hanya pembayaran yang masih menunggu verifikasi yang dapat diproses.
+
+### 5.3 Payment History
+
+- **Method:** `GET`
+- **Endpoint:** `/payments/history`
+- **Role:** `pemilik` atau `penghuni`
+
+Mengembalikan `{"message": "...", "data": [...]}`. Pemilik hanya menerima riwayat pada tagihan miliknya; penghuni hanya menerima riwayat pembayarannya sendiri.
+
 ## Server Configuration
 
 - **Application:** KosMate API
@@ -396,6 +528,8 @@ Menghapus kamar berdasarkan ID.
 | Protected | `/api/protected/` |
 | Property | `/api/properties/` |
 | Room | `/api/rooms/` |
+| Bill | `/api/bills/` |
+| Payment | `/api/payments/` |
 
 ### Running the Backend
 
