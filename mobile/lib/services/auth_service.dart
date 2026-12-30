@@ -73,6 +73,23 @@ class AuthService {
     return jsonDecode(data) as Map<String, dynamic>;
   }
 
+  // CEK MASA BERLAKU TOKEN
+  static bool isTokenExpired(String token) {
+    try {
+      final payload = jsonDecode(
+        utf8.decode(base64Url.decode(base64Url.normalize(token.split('.')[1]))),
+      );
+      final expiresAt = DateTime.fromMillisecondsSinceEpoch(
+        (payload['exp'] as num).toInt() * 1000,
+      );
+
+      return !DateTime.now().isBefore(expiresAt);
+    } catch (_) {
+      // Token yang tidak dapat dibaca dianggap tidak berlaku.
+      return true;
+    }
+  }
+
   // CEK STATUS LOGIN
   static Future<bool> isLoggedIn() async {
     final token = await getToken();

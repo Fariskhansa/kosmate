@@ -29,6 +29,9 @@ class _SplashPageState extends State<SplashPage> {
           token.isNotEmpty &&
           user != null &&
           const ['pemilik', 'penghuni'].contains(user['role'])) {
+        if (AuthService.isTokenExpired(token)) {
+          throw Exception('Sesi login berakhir');
+        }
         destination = HomePage(user: user);
       } else {
         destination = const LoginPage();

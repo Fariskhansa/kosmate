@@ -298,7 +298,8 @@ class _HomePageState extends State<HomePage> {
       ),
       body: _isOwner && _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : _isOwner && _loadError != null
+          // Aktivitas dan Profil tidak bergantung pada data properti.
+          : _isOwner && _loadError != null && _selectedIndex < 3
           ? _LoadErrorView(message: _loadError!, onRetry: _loadOwnerData)
           : _buildSelectedPage(name ?? 'Pengguna'),
       bottomNavigationBar: NavigationBar(
