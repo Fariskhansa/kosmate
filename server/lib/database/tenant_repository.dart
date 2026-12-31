@@ -66,7 +66,7 @@ class TenantRepository {
       );
 
       if (result.affectedRows == BigInt.zero) {
-        throw Exception(
+        throw TenantException(
           'Kamar tidak ditemukan atau tidak dapat menerima penghuni',
         );
       }
@@ -185,7 +185,7 @@ class TenantRepository {
         );
 
         if (tenantResult.rows.isEmpty) {
-          throw Exception('Penghuni aktif tidak ditemukan');
+          throw TenantException('Penghuni aktif tidak ditemukan');
         }
 
         final tenant = tenantResult.rows.first.assoc();
@@ -262,7 +262,7 @@ class TenantRepository {
         );
 
         if (userResult.rows.isEmpty) {
-          throw Exception('Akun penghuni tidak ditemukan');
+          throw TenantException('Akun penghuni tidak ditemukan');
         }
 
         // Memeriksa dan mengunci undangan beserta kamar.
@@ -285,7 +285,7 @@ class TenantRepository {
         );
 
         if (invitationResult.rows.isEmpty) {
-          throw Exception(
+          throw TenantException(
             'Kode undangan tidak valid, kedaluwarsa, atau sudah digunakan',
           );
         }
@@ -299,7 +299,7 @@ class TenantRepository {
         final capacity = int.tryParse(invitation['capacity'].toString()) ?? 1;
 
         if (invitation['status'] == 'perbaikan') {
-          throw Exception('Kamar sedang dalam perbaikan');
+          throw TenantException('Kamar sedang dalam perbaikan');
         }
 
         // Memastikan penghuni belum menempati kamar lain.
@@ -315,7 +315,7 @@ class TenantRepository {
         );
 
         if (existingTenant.rows.isNotEmpty) {
-          throw Exception('Kamu sudah terdaftar sebagai penghuni aktif');
+          throw TenantException('Kamu sudah terdaftar sebagai penghuni aktif');
         }
 
         // Memeriksa kapasitas kamar.
@@ -331,7 +331,7 @@ class TenantRepository {
         );
 
         if (activeTenants.rows.length >= capacity) {
-          throw Exception('Kapasitas kamar sudah penuh');
+          throw TenantException('Kapasitas kamar sudah penuh');
         }
 
         // Menandai undangan sebagai sudah digunakan.
@@ -349,7 +349,7 @@ class TenantRepository {
         );
 
         if (redeemed.affectedRows == BigInt.zero) {
-          throw Exception('Kode undangan sudah tidak berlaku');
+          throw TenantException('Kode undangan sudah tidak berlaku');
         }
 
         // Menyimpan penghuni baru.
