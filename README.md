@@ -78,6 +78,8 @@ kosmate/
 ├── docs/
 │   ├── API_DOCUMENTATION.md             # dokumentasi lengkap endpoint API
 │   ├── BILLS_PAYMENTS_TEST_REPORT.md    # laporan hasil uji integrasi DB Bills & Payments
+│   ├── FIREBASE_PERFORMANCE_TEST_REPORT.md # laporan uji performa Firebase Test Lab
+│   ├── PROPERTY_ROOM_TENANT_TEST_REPORT.md # laporan uji Property, Room & Tenant
 │   └── screenshots/                     # bukti screenshot hasil output
 └── README.md
 ```
@@ -98,15 +100,15 @@ Setiap anggota bertanggung jawab atas modulnya dari sisi backend sampai antarmuk
 
 ### Data anggota
 
-| No  | Nama                     | NIM     | Peran                                |
-| --- | ------------------------ | ------- | ------------------------------------ |
-| 1   | `<Nama Lengkap Faris>`   | `<NIM>` | Anggota 1 — Backend & Authentication |
-| 2   | `<Nama Lengkap Novi>`    | `<NIM>` | Anggota 2 — UI/UX & Dashboard        |
-| 3   | `<Nama Lengkap Alpi>`    | `<NIM>` | Anggota 3 — Property, Room & Tenant  |
-| 4   | `<Nama Lengkap Andra>`   | `<NIM>` | Anggota 4 — Bills & Payments         |
-| 5   | `<Nama Lengkap Rohelio>` | `<NIM>` | Anggota 5 — Complaint Management     |
+| No  | Nama                     | NIM          | Peran                                |
+| --- | ------------------------ | ------------ | ------------------------------------ |
+| 1   | Faris Khansa Fayzi       | 102022300415 | Anggota 1 — Backend & Authentication |
+| 2   | Noviardha Fitri Yuldhari | 102022300274 | Anggota 2 — UI/UX & Dashboard        |
+| 3   | M. Alvi Choirudin        | 102022300326 | Anggota 3 — Property, Room & Tenant  |
+| 4   | Avanindra Wira Wicaksana | 102022300348 | Anggota 4 — Bills & Payments         |
+| 5   | Rohelio Marusi Saputra   | 102022340241 | Anggota 5 — Complaint Management     |
 
-Dokumentasi endpoint lengkap ada di [`docs/API_DOCUMENTATION.md`](docs/API_DOCUMENTATION.md). Laporan pengujian integrasi database tagihan & pembayaran ada di [`docs/BILLS_PAYMENTS_TEST_REPORT.md`](docs/BILLS_PAYMENTS_TEST_REPORT.md).
+Dokumentasi endpoint lengkap ada di [`docs/API_DOCUMENTATION.md`](docs/API_DOCUMENTATION.md). Laporan pengujian integrasi database tagihan & pembayaran ada di [`docs/BILLS_PAYMENTS_TEST_REPORT.md`](docs/BILLS_PAYMENTS_TEST_REPORT.md), laporan pengujian Property, Room & Tenant ada di [`docs/PROPERTY_ROOM_TENANT_TEST_REPORT.md`](docs/PROPERTY_ROOM_TENANT_TEST_REPORT.md), dan laporan uji performa Firebase Test Lab ada di [`docs/FIREBASE_PERFORMANCE_TEST_REPORT.md`](docs/FIREBASE_PERFORMANCE_TEST_REPORT.md).
 
 ---
 
@@ -373,6 +375,7 @@ Jalankan berurutan menggunakan dua akun uji (Pemilik dan Penghuni):
 - [x] `flutter analyze` & `flutter test` (`mobile/`) → `No issues found!` & `25/25 All tests passed!`
 - [x] Seluruh 33 skenario integrasi DB Bills & Payments (`BP-OWN-01` s.d. `BP-ACL-08`) berstatus **PASS**
 - [x] Build APK rilis dengan izin `INTERNET` & `--dart-define=API_BASE_URL` berhasil (`app-release.apk`)
+- [x] Uji performa Firebase Test Lab (Robo Test, Pixel 5 / Android 11) **Passed** — startup `1s 119ms`, 116 aksi, 0 crash ([laporan](docs/FIREBASE_PERFORMANCE_TEST_REPORT.md))
 - [ ] Uji manual menyeluruh di HP fisik & kelengkapan screenshot di `docs/screenshots/`
 
 ---
