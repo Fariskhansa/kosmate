@@ -213,7 +213,30 @@ http://10.0.2.2:8080/api
 
 **Penting:** `localhost` digunakan untuk Chrome, sedangkan `10.0.2.2` digunakan untuk Android Emulator ketika backend berjalan di komputer yang sama.
 
-Sesuaikan base URL pada konfigurasi API di folder `mobile/lib/` dengan perangkat yang digunakan.
+### Menjalankan di HP Fisik (Android)
+
+Gunakan `--dart-define=API_BASE_URL` dengan IP LAN komputer yang menjalankan backend:
+
+```bash
+flutter run --dart-define=API_BASE_URL=http://<IP_LAN_KOMPUTER>:8080/api
+```
+
+Contoh:
+
+```bash
+flutter run --dart-define=API_BASE_URL=http://192.168.1.25:8080/api
+```
+
+### Build APK Rilis
+
+```bash
+flutter build apk --release --dart-define=API_BASE_URL=http://<IP_LAN_KOMPUTER>:8080/api
+```
+
+**Catatan untuk HP fisik:**
+- Pastikan HP dan komputer backend berada di jaringan Wi-Fi yang sama (atau gunakan URL publik/tunnel).
+- Pastikan port `8080` diizinkan pada firewall Windows.
+- `AndroidManifest.xml` sudah menyertakan izin `INTERNET` dan `usesCleartextTraffic="true"` untuk koneksi HTTP lokal saat presentasi/demo.
 
 ## 9. Authentication
 
