@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
+import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_components.dart';
 import 'complaints_page.dart';
@@ -962,6 +963,37 @@ class _ProfilePage extends StatelessWidget {
             subtitle: Text(
               user['role'] == 'pemilik' ? 'Pemilik kos' : 'Penghuni',
             ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: ListTile(
+            leading: const Icon(
+              Icons.notifications_outlined,
+              color: AppTheme.primary,
+            ),
+            title: const Text('Notifikasi pengingat'),
+            subtitle: const Text('Kirim notifikasi uji ke perangkat'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () async {
+              final sent = await NotificationService.showBillReminder(
+                id: 0,
+                title: 'Pengingat KosMate',
+                body:
+                    'Notifikasi pengingat lokal KosMate aktif di perangkat ini.',
+              );
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    sent
+                        ? 'Notifikasi uji dikirim'
+                        : 'Izin notifikasi ditolak atau perangkat tidak mendukung notifikasi lokal.',
+                  ),
+                  backgroundColor: sent ? null : AppTheme.error,
+                ),
+              );
+            },
           ),
         ),
         const SizedBox(height: 24),

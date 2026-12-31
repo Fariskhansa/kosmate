@@ -1,6 +1,6 @@
-
 import 'dart:convert';
 
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api_service.dart';
@@ -8,6 +8,7 @@ import 'api_service.dart';
 class AuthService {
   static const String _tokenKey = 'auth_token';
   static const String _userKey = 'user_data';
+  static const FlutterSecureStorage _secureStorage = FlutterSecureStorage();
 
   // REGISTER
   static Future<Map<String, dynamic>> register({
@@ -49,9 +50,11 @@ class AuthService {
       throw Exception('Respons login tidak valid');
     }
 
-    final prefs = await SharedPreferences.getInstance();
+    // Simpan JWT di secure storage (Keystore/Keychain), bukan SharedPreferences.
+    await _secureStorage.write(key: _tokenKey, value: token.toString());
 
-    await prefs.setString(_tokenKey, token.toString());
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_tokenKey);
     await prefs.setString(_userKey, jsonEncode(user));
 
     return response;
@@ -59,8 +62,7 @@ class AuthService {
 
   // AMBIL TOKEN
   static Future<String?> getToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_tokenKey);
+    return await _secureStorage.read(key: _tokenKey);
   }
 
   // AMBIL DATA USER
@@ -98,8 +100,9 @@ class AuthService {
 
   // LOGOUT
   static Future<void> logout() async {
-    final prefs = await SharedPreferences.getInstance();
+    await _secureStorage.delete(key: _tokenKey);
 
+    final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_tokenKey);
     await prefs.remove(_userKey);
   }

@@ -115,15 +115,15 @@ Dokumentasi endpoint lengkap ada di [`docs/API_DOCUMENTATION.md`](docs/API_DOCUM
 | Fitur | Role | Modul |
 |---|---|---|
 | Registrasi akun (pilih role pemilik/penghuni) & login dengan bcrypt + JWT | Semua | Anggota 1 & 2 |
-| Pemulihan sesi otomatis & logout saat sesi kedaluwarsa | Semua | Anggota 1 & 2 |
+| Pemulihan sesi otomatis, penyimpanan token aman (`flutter_secure_storage`), & auto-logout saat `401` / sesi kedaluwarsa | Semua | Anggota 1 & 2 |
 | Dashboard ringkasan kamar & navigasi berbasis role | Semua | Anggota 2 |
-| Profil pengguna & keluar dari akun | Semua | Anggota 2 |
+| Profil pengguna, notifikasi pengingat uji, & keluar dari akun | Semua | Anggota 2 |
 | CRUD properti kos (daftar, detail, tambah, ubah, hapus) | Pemilik | Anggota 3 |
 | CRUD kamar kos (daftar per properti, detail, tambah, ubah, hapus, status) | Pemilik | Anggota 3 |
 | Buat kode undangan kamar (berlaku 24 jam, sekali pakai) & checkout penghuni | Pemilik | Anggota 3 |
 | Gabung kamar kos via kode undangan & lihat informasi tempat tinggal | Penghuni | Anggota 3 |
 | Buat, ubah (`unpaid`), hapus (`unpaid`), & lihat detail tagihan + filter periode | Pemilik | Anggota 4 |
-| Lihat daftar & detail tagihan sendiri + ajukan konfirmasi pembayaran | Penghuni | Anggota 4 |
+| Lihat daftar & detail tagihan sendiri, notifikasi pengingat jatuh tempo, & ajukan konfirmasi pembayaran | Penghuni | Anggota 4 |
 | Verifikasi pembayaran (`approve` / `reject` dengan alasan wajib) | Pemilik | Anggota 4 |
 | Riwayat pembayaran & filter periode / status menunggu verifikasi | Semua | Anggota 4 |
 | Kirim keluhan fasilitas kamar + filter status & detail tanggapan | Penghuni | Anggota 5 |
@@ -150,7 +150,7 @@ Base URL lokal: `http://localhost:8080/api` (detail request/response ada di [`do
 ## 4. Teknologi & prasyarat
 
 **Teknologi:**
-- **Mobile:** Flutter (Dart) · Material 3 · `http` · `shared_preferences`
+- **Mobile:** Flutter (Dart) · Material 3 · `http` · `flutter_secure_storage` · `shared_preferences` · `flutter_local_notifications`
 - **Backend:** Dart · `shelf` · `shelf_router` · `dart_jsonwebtoken` (JWT) · `bcrypt` · `dotenv` · `crypto`
 - **Database:** MySQL / MariaDB (`mysql_dart`) · XAMPP
 
@@ -295,14 +295,15 @@ flutter test
 | `mobile/test/api_config_test.dart` | Anggota 1 | Override `API_BASE_URL`, normalisasi spasi/trailing slash, fallback web & Android (3 test) |
 | `mobile/test/bills_payments_test.dart` | Anggota 4 | Formatter Rupiah, tanggal, label status, parsing model tagihan & pembayaran (5 test) |
 | `mobile/test/complaints_test.dart` | Anggota 5 | Validasi kirim keluhan, filter status, batasan role, alasan penolakan, retry error server (5 test) |
-| `mobile/test/session_test.dart` | Anggota 1 & 2 | Sesi kedaluwarsa kembali ke login, sesi valid ke dashboard, logout saat gagal memuat data (3 test) |
+| `mobile/test/session_test.dart` | Anggota 1 & 2 | Sesi kedaluwarsa kembali ke login, sesi valid ke dashboard, logout saat gagal memuat data, simpan token di secure storage, auto-clear & callback saat `401` (5 test) |
+| `mobile/test/notification_service_test.dart` | Anggota 1 & 4 | Tombol pengingat tagihan mengirim notifikasi lokal & menampilkan fallback saat izin ditolak (2 test) |
 | `mobile/test/tenant_bills_page_test.dart` | Anggota 4 | Render tagihan `unpaid` beserta tombol **Bayar** tanpa error layout (1 test) |
 | `mobile/test/widget_test.dart` | Anggota 2 & 4 | Validasi form login, navigasi register & pilih role, dashboard pemilik & penghuni (4 test) |
 
 **Output yang diharapkan:**
 ```text
 No issues found!
-00:03 +21: All tests passed!
+00:13 +25: All tests passed!
 ```
 
 ### 6.2 Test backend & integrasi database (otomatis)
@@ -353,7 +354,7 @@ Jalankan berurutan menggunakan dua akun uji (Pemilik dan Penghuni):
 ### 6.4 Kriteria lulus
 
 - [x] `dart analyze` & `dart test` (`server/`) → `No issues found!` & `45/45 All tests passed!`
-- [x] `flutter analyze` & `flutter test` (`mobile/`) → `No issues found!` & `21/21 All tests passed!`
+- [x] `flutter analyze` & `flutter test` (`mobile/`) → `No issues found!` & `25/25 All tests passed!`
 - [x] Seluruh 33 skenario integrasi DB Bills & Payments (`BP-OWN-01` s.d. `BP-ACL-08`) berstatus **PASS**
 - [x] Build APK rilis dengan izin `INTERNET` & `--dart-define=API_BASE_URL` berhasil (`app-release.apk`)
 - [ ] Uji manual menyeluruh di HP fisik & kelengkapan screenshot di `docs/screenshots/`
@@ -380,7 +381,7 @@ Simpan screenshot hasil uji di folder `docs/screenshots/` dengan nama berkas ses
 | Keluhan (Penghuni) | <img src="docs/screenshots/12_tenant_complaints.png" width="180" alt="Keluhan Penghuni"> | Daftar keluhan dengan filter status dan dialog pembuatan keluhan baru (TC-12). |
 | Tindak Lanjut Keluhan | <img src="docs/screenshots/13_owner_complaints.png" width="180" alt="Tindak Lanjut Keluhan"> | Detail keluhan di akun pemilik dengan aksi ubah status (Diproses/Selesai/Ditolak) dan tanggapan (TC-13). |
 | Profil & Logout | <img src="docs/screenshots/14_profile.png" width="180" alt="Profil"> | Informasi nama, email, jenis akun, dan tombol Keluar dari akun. |
-| Pengujian Otomatis | <img src="docs/screenshots/15_automated_test.png" width="180" alt="Pengujian Otomatis"> | Output terminal `dart test` (`45/45`) dan `flutter test` (`21/21`) diakhiri `All tests passed!`. |
+| Pengujian Otomatis | <img src="docs/screenshots/15_automated_test.png" width="180" alt="Pengujian Otomatis"> | Output terminal `dart test` (`45/45`) dan `flutter test` (`25/25`) diakhiri `All tests passed!`. |
 
 ---
 

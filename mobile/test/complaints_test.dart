@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -27,7 +28,8 @@ void main() {
   late List<http.Request> writes;
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({'auth_token': 'test-token'});
+    SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({'auth_token': 'test-token'});
     complaints = [];
     writes = [];
   });

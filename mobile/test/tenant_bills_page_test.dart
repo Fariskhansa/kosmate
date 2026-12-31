@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -10,7 +11,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   testWidgets('tenant sees unpaid bills with a pay button', (tester) async {
-    SharedPreferences.setMockInitialValues({'auth_token': 'test-token'});
+    SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({'auth_token': 'test-token'});
     final bill = {
       'id': '1',
       'owner_id': '1',

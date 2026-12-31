@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/bill.dart';
 import '../services/bill_payment_service.dart';
+import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/bill_payment_formatters.dart';
 import '../widgets/app_components.dart';
@@ -61,6 +62,27 @@ class _TenantBillsPageState extends State<TenantBillsPage> {
   void _showError(Object error) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(_error(error)), backgroundColor: AppTheme.error),
+    );
+  }
+
+  Future<void> _sendBillReminder(Bill bill) async {
+    final sent = await NotificationService.showBillReminder(
+      id: bill.id,
+      title: 'Pengingat Tagihan KosMate',
+      body:
+          '${bill.title} (${formatRupiah(bill.amount)}) jatuh tempo '
+          '${formatBillDate(bill.dueDate)}.',
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          sent
+              ? 'Notifikasi pengingat tagihan dikirim'
+              : 'Izin notifikasi ditolak atau perangkat tidak mendukung notifikasi lokal.',
+        ),
+        backgroundColor: sent ? null : AppTheme.error,
+      ),
     );
   }
 
@@ -347,6 +369,8 @@ class _TenantBillsPageState extends State<TenantBillsPage> {
                   Expanded(
                     child: Text(
                       formatRupiah(bill.amount),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: AppTheme.primaryDark,
                         fontSize: 18,
@@ -358,7 +382,13 @@ class _TenantBillsPageState extends State<TenantBillsPage> {
                     onPressed: () => _showBillDetail(bill),
                     child: const Text('Detail'),
                   ),
-                  if (canPay)
+                  if (canPay) ...[
+                    IconButton(
+                      tooltip: 'Ingatkan tagihan',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: _busy ? null : () => _sendBillReminder(bill),
+                      icon: const Icon(Icons.notifications_active_outlined),
+                    ),
                     FilledButton.tonal(
                       onPressed: _busy ? null : () => _submitPayment(bill),
                       // Tema memakai lebar penuh, yang tidak bisa dipakai di Row.
@@ -367,6 +397,7 @@ class _TenantBillsPageState extends State<TenantBillsPage> {
                       ),
                       child: const Text('Bayar'),
                     ),
+                  ],
                 ],
               ),
             ),
